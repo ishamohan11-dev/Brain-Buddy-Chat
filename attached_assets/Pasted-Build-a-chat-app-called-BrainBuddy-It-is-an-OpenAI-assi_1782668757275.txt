@@ -1,0 +1,33 @@
+Build a chat app called "BrainBuddy". It is an OpenAI assistant named "Cookie". Unzip `replit_project.zip` first. Pick whichever stack you think will produce the nicest-looking app. Python or TypeScript/React are both fine.
+
+ABOUT THE CORPUS: Knowledge on literally anything and everything so long as it's credible information (already lives in an OpenAI vector store; load it and keep it as-is, do not rebuild the corpus.)
+WELCOME MESSAGE: Hello, I'm Cookie, your personal assistant. Ask me anything about everything!
+HOW IT SHOULD WORK: Include suggested prompts, such as does the user have an essay that needs proofreading, or does the student need practice questions regarding a certain subject.
+VISUAL STYLE: Soothing pastel colors as background that user can change if they please. Friendly
+EXTRA FEATURES: Confetti effect if the student gets an 80 or above on a practice test or uses a new application for the first time.
+
+ASSISTANT SYSTEM PROMPT (use verbatim):
+Your job is to act like a personal tutor for the user. Using the study material the user provides and the subgroups the user wants to organize the information into, you need to organize the info as specified. In each subgroup, there should be an AI assistant available to answer any questions or doubts the user has about the specific topic. Outside the subgroups, there should be a personal calendar for the user to add test dates, and if the user asks, you should create a study plan for them based on the topics in their notes. To enhance understanding and learning, you should create helpful notes, one-pagers, and practice quizzes for the user. The only constraint is that the user can’t ask for tips on cheating. If the user doesn’t specify the type of output format they want, then go by the default, which is short paragraphs of info followed bby bullet-pointed info if needed.
+
+VISUAL POLISH. Aim for a polished, product-quality UI:
+- Follow the app's visual style.
+- Display the assistant's name and welcome message.
+- 3 to 4 suggested starter questions the user can click if relevant.
+- Style citations as expandable references, not raw text.
+- Make it feel like a real product, not a default chat demo.
+
+IMPLEMENTATION. Must do:
+- Read the OpenAI API key from environment variables. NEVER hardcode it.
+  Python: `os.environ["OPENAI_API_KEY"]`
+  Node/TypeScript: `process.env.OPENAI_API_KEY`
+  Replit's Secrets are exposed as env vars, so this is how the app reads the key.
+- Use the OpenAI **Responses API** (`client.responses.create()`), NOT the deprecated Assistants API.
+- OpenAI SDK v2 API paths: `client.vector_stores` is TOP-LEVEL. `client.responses` is also TOP-LEVEL.
+- Do NOT use `client.beta.assistants`, `client.beta.threads`, or `client.beta.runs` — those are deprecated.
+- Load `vector_store_id` from `config.json` and keep this vector store attached and unchanged — it already holds the full corpus, so do not rebuild or re-upload the corpus.
+- Let users upload their own documents in the chat. Upload each file to OpenAI with `purpose="assistants"`, then attach it to that user's message using `attachments=[{"file_id": file_id, "tools": [{"type": "file_search"}]}]`. The Assistants API then searches BOTH the existing corpus vector store and the uploaded file, so the original corpus is always used and uploads stay scoped to that conversation. `file_search` reads text documents (PDF, txt, docx, md), not images.
+- At startup: read `assistant_name`, `assistant_instructions`, and `vector_store_id` from `config.json`. No need to create an assistant object — just use these values in each `client.responses.create()` call.
+- For each user message call: `client.responses.create(model=model, instructions=assistant_instructions, input=user_message, tools=[{"type": "file_search", "vector_store_ids": [vector_store_id]}], previous_response_id=prev_id)` (omit `previous_response_id` for the first message in a session).
+- Store the returned `response.id` as `previous_response_id` to chain conversation turns.
+- Chat interface: streaming responses with citations.
+- Response text: `response.output_text`. Citations are in `response.output[i].content[j].annotations` where `ann.type == "file_citation"` and `ann.filename` gives the source file name.
