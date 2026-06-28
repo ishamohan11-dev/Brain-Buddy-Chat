@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "4ZMuFq1qrF4FxgAffYTGZ"
+uri = "file://artifacts/brainbuddy/public/cookie-avatar.png"
+type = "image"
+title = "chocolate chip cookie avatar"

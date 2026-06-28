@@ -107,8 +107,12 @@ export default function Home() {
       {/* Header */}
       <header className="flex-none px-6 py-4 flex items-center justify-between border-b bg-card/50 backdrop-blur-sm z-10">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-serif italic text-xl">
-            {assistantName[0]}
+          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden border border-primary/20 shadow-sm">
+            <img
+              src={`${import.meta.env.BASE_URL}cookie-avatar.png`}
+              alt={assistantName}
+              className="w-full h-full object-contain p-0.5"
+            />
           </div>
           <div>
             <h1 className="font-semibold text-foreground leading-tight">{assistantName}</h1>
@@ -141,8 +145,12 @@ export default function Home() {
       <div className="flex-1 overflow-y-auto p-4 md:p-6" ref={scrollRef}>
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center max-w-lg mx-auto text-center animate-in fade-in zoom-in duration-500">
-            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-primary font-serif italic text-4xl mb-6 shadow-sm border border-primary/20">
-              {assistantName[0]}
+            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden mb-6 shadow-sm border border-primary/20">
+              <img
+                src={`${import.meta.env.BASE_URL}cookie-avatar.png`}
+                alt={assistantName}
+                className="w-full h-full object-contain p-1"
+              />
             </div>
             <h2 className="text-2xl font-bold text-foreground mb-3">{welcomeMessage}</h2>
             <p className="text-muted-foreground mb-8">What would you like to focus on today?</p>
@@ -163,7 +171,15 @@ export default function Home() {
         ) : (
           <div className="space-y-6 flex flex-col pb-4">
             {messages.map((msg) => (
-              <ChatMessage key={msg.id} message={msg} />
+              <ChatMessage
+                key={msg.id}
+                message={msg}
+                onSubmitAnswer={(question, answer) =>
+                  sendMessage(
+                    `Here is my answer to the question "${question}":\n\n${answer}\n\nPlease give me feedback on my answer.`
+                  )
+                }
+              />
             ))}
             <div ref={messagesEndRef} />
           </div>
