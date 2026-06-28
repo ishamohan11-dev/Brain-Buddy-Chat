@@ -8,6 +8,7 @@ interface ChatRequestBody {
   message?: unknown;
   previousResponseId?: unknown;
   vectorStoreIds?: unknown;
+  subject?: unknown;
 }
 
 router.post("/chat", async (req, res) => {
@@ -21,6 +22,10 @@ router.post("/chat", async (req, res) => {
   const sessionVectorStoreIds = Array.isArray(body.vectorStoreIds)
     ? body.vectorStoreIds.filter((id): id is string => typeof id === "string")
     : [];
+  const subject =
+    typeof body.subject === "string" && body.subject.trim()
+      ? body.subject.trim()
+      : undefined;
 
   if (!message) {
     res.status(400).json({ error: "message is required" });
@@ -56,7 +61,10 @@ router.post("/chat", async (req, res) => {
       month: "2-digit",
       day: "2-digit",
     });
-    const instructions = `${appConfig.assistant_instructions}\n\nToday's date is ${today}. Use this when computing concrete dates for study plans.`;
+    const subjectLine = subject
+      ? `\n\nThe student is currently in their "${subject}" study session. Keep your help focused on ${subject}. If they ask about an unrelated subject, gently suggest they switch to that subject's tab.`
+      : "";
+    const instructions = `${appConfig.assistant_instructions}\n\nToday's date is ${today}. Use this when computing concrete dates for study plans.${subjectLine}`;
 
     const stream = await openai.responses.create(
       {
