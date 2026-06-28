@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 export type EventType = "test" | "assignment" | "study" | "reminder";
 
@@ -58,28 +58,57 @@ function loadEvents(): CalendarEvent[] {
   }
 }
 
-export function useCalendar() {
-  const [events, setEvents] = useState<CalendarEvent[]>(() => loadEvents());
+// Module-level store so every useCalendar() instance (the calendar dialog and
+// any "Add to calendar" buttons inside chat messages) stays in sync.
+let store: CalendarEvent[] = typeof window !== "undefined" ? loadEvents() : [];
+const listeners = new Set<() => void>();
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
-    } catch {
-      // ignore quota / serialization errors
-    }
-  }, [events]);
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // ignore quota / serialization errors
+  }
+}
+
+function setStore(next: CalendarEvent[]) {
+  store = next;
+  persist();
+  emit();
+}
+
+function makeId() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export function useCalendar() {
+  const events = useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => store,
+    () => store
+  );
 
   const addEvent = useCallback((event: Omit<CalendarEvent, "id">) => {
-    const id =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    setEvents((prev) => [...prev, { ...event, id }]);
+    setStore([...store, { ...event, id: makeId() }]);
+  }, []);
+
+  const addEvents = useCallback((newEvents: Omit<CalendarEvent, "id">[]) => {
+    if (newEvents.length === 0) return;
+    setStore([...store, ...newEvents.map((e) => ({ ...e, id: makeId() }))]);
   }, []);
 
   const removeEvent = useCallback((id: string) => {
-    setEvents((prev) => prev.filter((e) => e.id !== id));
+    setStore(store.filter((e) => e.id !== id));
   }, []);
 
-  return { events, addEvent, removeEvent };
+  return { events, addEvent, addEvents, removeEvent };
 }

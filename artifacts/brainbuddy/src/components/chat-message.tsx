@@ -3,6 +3,7 @@ import remarkGfm from "remark-gfm";
 import { ChevronDown, FileText } from "lucide-react";
 import { Message } from "@/hooks/use-chat";
 import { Quiz } from "@/components/quiz";
+import { StudyPlan } from "@/components/study-plan";
 import {
   Collapsible,
   CollapsibleContent,
@@ -10,23 +11,26 @@ import {
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 
+type BlockKind = "quiz" | "studyplan";
+
 type Segment =
   | { kind: "text"; value: string }
-  | { kind: "quiz"; value: string; complete: boolean };
+  | { kind: BlockKind; value: string; complete: boolean };
 
-const QUIZ_FENCE = /```quiz\s*/;
+const BLOCK_FENCE = /```(quiz|studyplan)\s*/;
 
 function parseSegments(content: string): Segment[] {
   const segments: Segment[] = [];
   let rest = content;
 
   while (rest.length > 0) {
-    const open = rest.match(QUIZ_FENCE);
+    const open = rest.match(BLOCK_FENCE);
     if (!open || open.index === undefined) {
       segments.push({ kind: "text", value: rest });
       break;
     }
 
+    const kind = open[1] as BlockKind;
     const before = rest.slice(0, open.index);
     if (before.trim()) segments.push({ kind: "text", value: before });
 
@@ -34,13 +38,13 @@ function parseSegments(content: string): Segment[] {
     const close = afterOpen.indexOf("```");
 
     if (close === -1) {
-      // Quiz block is still streaming in (no closing fence yet).
-      segments.push({ kind: "quiz", value: afterOpen, complete: false });
+      // Block is still streaming in (no closing fence yet).
+      segments.push({ kind, value: afterOpen, complete: false });
       break;
     }
 
     segments.push({
-      kind: "quiz",
+      kind,
       value: afterOpen.slice(0, close),
       complete: true,
     });
@@ -83,20 +87,28 @@ export function ChatMessage({
               {segments.length === 0 && !message.content && (
                 <span className="text-muted-foreground">...</span>
               )}
-              {segments.map((seg, i) =>
-                seg.kind === "text" ? (
-                  <ReactMarkdown key={i} remarkPlugins={[remarkGfm]}>
-                    {seg.value}
-                  </ReactMarkdown>
-                ) : (
+              {segments.map((seg, i) => {
+                if (seg.kind === "text") {
+                  return (
+                    <ReactMarkdown key={i} remarkPlugins={[remarkGfm]}>
+                      {seg.value}
+                    </ReactMarkdown>
+                  );
+                }
+                if (seg.kind === "studyplan") {
+                  return (
+                    <StudyPlan key={i} raw={seg.value} complete={seg.complete} />
+                  );
+                }
+                return (
                   <Quiz
                     key={i}
                     raw={seg.value}
                     complete={seg.complete}
                     onSubmitAnswer={onSubmitAnswer}
                   />
-                )
-              )}
+                );
+              })}
               {message.isStreaming && (
                 <span className="inline-block w-1.5 h-4 bg-primary animate-pulse ml-1 align-middle" />
               )}

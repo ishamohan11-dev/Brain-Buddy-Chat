@@ -1,1 +1,2 @@
 - [SSE streaming disconnect](sse-streaming.md) — detect client disconnect via `res.on("close")`, NOT `req.on("close")` which fires once the request body is read and aborts streams prematurely.
+- [Calendar shared store](calendar-shared-store.md) — useCalendar uses a module-level store + useSyncExternalStore (not per-instance useState) so the always-mounted calendar dialog and in-chat "Add to calendar" buttons stay in sync without a reload.

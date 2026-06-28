@@ -51,10 +51,17 @@ router.post("/chat", async (req, res) => {
   });
 
   try {
+    const today = new Date().toLocaleDateString("en-CA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    const instructions = `${appConfig.assistant_instructions}\n\nToday's date is ${today}. Use this when computing concrete dates for study plans.`;
+
     const stream = await openai.responses.create(
       {
         model: appConfig.model,
-        instructions: appConfig.assistant_instructions,
+        instructions,
         input: message,
         tools: [
           {
