@@ -1,6 +1,6 @@
-# [Project name]
+# BrainBuddy
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A friendly, pastel-themed AI tutoring chat app where students talk to "Cookie", an OpenAI-powered assistant that answers from a pre-built vector store, proofreads work, generates practice quizzes, and builds study plans.
 
 ## Run & Operate
 

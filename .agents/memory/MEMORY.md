@@ -1,0 +1,1 @@
+- [SSE streaming disconnect](sse-streaming.md) — detect client disconnect via `res.on("close")`, NOT `req.on("close")` which fires once the request body is read and aborts streams prematurely.
