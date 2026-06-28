@@ -4,6 +4,7 @@ import { Paperclip, Send, X, Loader2, Sparkles, Paintbrush } from "lucide-react"
 import { useChat } from "@/hooks/use-chat";
 import { useTheme, Theme } from "@/hooks/use-theme";
 import { ChatMessage } from "@/components/chat-message";
+import { StudyCalendar } from "@/components/study-calendar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -224,6 +225,8 @@ export default function Home() {
             >
               {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Paperclip className="w-5 h-5" />}
             </Button>
+
+            <StudyCalendar />
 
             <Textarea
               value={input}
