@@ -25,33 +25,64 @@ export function useChat() {
   const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
 
-  const uploadFile = async (file: File) => {
+  const uploadFiles = async (fileList: File[]) => {
+    if (fileList.length === 0) return;
     setIsUploading(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
+      const results = await Promise.allSettled(
+        fileList.map(async (file) => {
+          const formData = new FormData();
+          formData.append("file", file);
+
+          const res = await fetch("/api/upload", {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!res.ok) {
+            throw new Error(file.name);
+          }
+
+          return (await res.json()) as UploadedFile;
+        })
+      );
+
+      const succeeded: UploadedFile[] = [];
+      const failed: string[] = [];
+      results.forEach((result, i) => {
+        if (result.status === "fulfilled") {
+          succeeded.push(result.value);
+        } else {
+          failed.push(fileList[i].name);
+        }
       });
-      
-      if (!res.ok) {
-        throw new Error("Failed to upload file.");
+
+      if (succeeded.length > 0) {
+        setFiles((prev) => [...prev, ...succeeded]);
       }
-      
-      const data = await res.json();
-      setFiles((prev) => [...prev, data]);
-      toast({
-        title: "File uploaded",
-        description: `Successfully attached ${file.name}.`,
-      });
-    } catch (err) {
-      toast({
-        title: "Upload failed",
-        description: "There was a problem uploading your file.",
-        variant: "destructive",
-      });
+
+      if (succeeded.length > 0 && failed.length === 0) {
+        toast({
+          title: succeeded.length === 1 ? "File uploaded" : "Files uploaded",
+          description: `Successfully attached ${succeeded.length} file${
+            succeeded.length === 1 ? "" : "s"
+          }.`,
+        });
+      } else if (succeeded.length > 0 && failed.length > 0) {
+        toast({
+          title: "Some files uploaded",
+          description: `Attached ${succeeded.length}, but couldn't process: ${failed.join(
+            ", "
+          )}.`,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Upload failed",
+          description: "There was a problem uploading your files.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsUploading(false);
     }
@@ -169,7 +200,7 @@ export function useChat() {
     messages,
     isUploading,
     files,
-    uploadFile,
+    uploadFiles,
     removeFile,
     sendMessage,
     isGenerating,

@@ -16,7 +16,7 @@ import {
 import confetti from "canvas-confetti";
 
 export default function Home() {
-  const { messages, isUploading, files, uploadFile, removeFile, sendMessage, isGenerating } = useChat();
+  const { messages, isUploading, files, uploadFiles, removeFile, sendMessage, isGenerating } = useChat();
   const { theme, setTheme } = useTheme();
   const [input, setInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -73,9 +73,9 @@ export default function Home() {
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      uploadFile(file);
+    const selected = e.target.files;
+    if (selected && selected.length > 0) {
+      uploadFiles(Array.from(selected));
     }
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -212,6 +212,7 @@ export default function Home() {
               onChange={handleFileChange}
               className="hidden"
               accept=".pdf,.txt,.docx,.md"
+              multiple
             />
             
             <Button
